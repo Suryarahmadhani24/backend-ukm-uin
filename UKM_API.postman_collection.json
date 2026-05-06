@@ -1,0 +1,249 @@
+{
+  "info": {
+    "name": "UKM UIN IB - API Collection",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base", "value": "http://localhost:3000/api" },
+    { "key": "token", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/health"
+      }
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Admin Tapak Suci)",
+          "event": [{
+            "listen": "test",
+            "script": {
+              "exec": [
+                "const json = pm.response.json();",
+                "if (json.token) pm.collectionVariables.set('token', json.token);",
+                "pm.test('Login berhasil', () => pm.response.to.have.status(200));"
+              ]
+            }
+          }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"tapaksuci@gmail.com\",\n  \"password\": \"123456\"\n}"
+            },
+            "url": "{{base}}/auth/login"
+          }
+        },
+        {
+          "name": "Login (User / Mahasiswa)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@gmail.com\",\n  \"password\": \"123\"\n}"
+            },
+            "url": "{{base}}/auth/login"
+          }
+        },
+        {
+          "name": "Change Password",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_user\": \"USR012\",\n  \"old_password\": \"123456\",\n  \"new_password\": \"newpass123\"\n}"
+            },
+            "url": "{{base}}/auth/change-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "UKM",
+      "item": [
+        {
+          "name": "Get All UKM",
+          "request": { "method": "GET", "url": "{{base}}/ukm" }
+        },
+        {
+          "name": "Get UKM by ID",
+          "request": { "method": "GET", "url": "{{base}}/ukm/UKM018" }
+        },
+        {
+          "name": "Update UKM Profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama_ukm\": \"UKM Tapak Suci\",\n  \"deskripsi\": \"Unit Pencak Silat terbaik di kampus\"\n}"
+            },
+            "url": "{{base}}/ukm/UKM018"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Barang",
+      "item": [
+        {
+          "name": "Get All Barang",
+          "request": { "method": "GET", "url": "{{base}}/barang" }
+        },
+        {
+          "name": "Get Barang by UKM",
+          "request": { "method": "GET", "url": "{{base}}/barang?id_ukm=UKM018" }
+        },
+        {
+          "name": "Add Barang",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nama_barang\": \"Sabuk Hitam\",\n  \"id_ukm\": \"UKM018\",\n  \"harga\": 75000\n}"
+            },
+            "url": "{{base}}/barang"
+          }
+        },
+        {
+          "name": "Delete Barang",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base}}/barang/B052"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Peminjaman",
+      "item": [
+        {
+          "name": "Get All (filter by UKM)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base}}/peminjaman?id_ukm=UKM018"
+          }
+        },
+        {
+          "name": "Get History (filter by status + tanggal)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": {
+              "raw": "{{base}}/peminjaman?id_ukm=UKM018&status=selesai&dari=2026-01-01&sampai=2026-12-31",
+              "query": [
+                { "key": "id_ukm",  "value": "UKM018" },
+                { "key": "status",  "value": "selesai" },
+                { "key": "dari",    "value": "2026-01-01" },
+                { "key": "sampai",  "value": "2026-12-31" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "Submit Borrow Request",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id_user\": \"USR099\",\n  \"id_barang\": \"B052\",\n  \"id_ukm\": \"UKM018\",\n  \"nama_peminjam\": \"Budi Santoso\",\n  \"tujuan\": \"Latihan kejuaraan\",\n  \"kontak\": \"08123456789\",\n  \"catatan\": \"Tolong dijaga dengan baik\",\n  \"tgl_pinjam\": \"2026-05-01\",\n  \"tgl_kembali\": \"2026-05-07\"\n}"
+            },
+            "url": "{{base}}/peminjaman"
+          }
+        },
+        {
+          "name": "Approve Request (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"disetujui\",\n  \"catatan_ukm\": \"Silakan ambil barang besok pagi\"\n}"
+            },
+            "url": "{{base}}/peminjaman/PJM123456/status"
+          }
+        },
+        {
+          "name": "Reject Request (Admin)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ditolak\",\n  \"catatan_ukm\": \"Barang sedang dipakai untuk acara\"\n}"
+            },
+            "url": "{{base}}/peminjaman/PJM123456/status"
+          }
+        },
+        {
+          "name": "Student Submit Return",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "url": "{{base}}/peminjaman/PJM123456/kembali"
+          }
+        },
+        {
+          "name": "Admin Confirm Return (Selesai)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kondisi\": \"selesai\",\n  \"catatan_kembali\": \"Barang kembali dalam kondisi baik\"\n}"
+            },
+            "url": "{{base}}/peminjaman/PJM123456/konfirmasi-kembali"
+          }
+        },
+        {
+          "name": "Admin Confirm Return (Rusak)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"kondisi\": \"rusak\",\n  \"catatan_kembali\": \"Terdapat kerusakan pada bagian pengait\"\n}"
+            },
+            "url": "{{base}}/peminjaman/PJM123456/konfirmasi-kembali"
+          }
+        }
+      ]
+    }
+  ]
+}
