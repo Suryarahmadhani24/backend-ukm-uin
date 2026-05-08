@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const BASE_URL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
 
 const makeId = () => 'PJM' + Date.now();
 
@@ -28,7 +29,8 @@ const BASE_SELECT = `
   SELECT p.*,
          b.nama_barang, b.harga, b.gambar,
          u.nama_ukm, u.kontak as kontak_ukm,
-         usr.nama        AS nama_peminjam_db
+         usr.nama        AS nama_peminjam_db,
+         usr.foto_profil AS foto_peminjam
     FROM peminjaman p
     JOIN barang b   ON p.id_barang = b.id_barang
     JOIN ukm    u   ON p.id_ukm    = u.id_ukm
@@ -45,6 +47,13 @@ exports.getAll = async (req, res) => {
       `${BASE_SELECT} ${where} ORDER BY p.created_at DESC`,
       params
     );
+    rows.forEach(r => {
+      if (r.gambar && r.gambar.startsWith('/uploads')) r.gambar = `${BASE_URL}${r.gambar}`;
+      if (r.foto_profil && r.foto_profil.startsWith('/uploads')) r.foto_profil = `${BASE_URL}${r.foto_profil}`;
+      if (r.foto_peminjam && r.foto_peminjam.startsWith('/uploads')) r.foto_peminjam = `${BASE_URL}${r.foto_peminjam}`;
+      if (r.surat && r.surat.startsWith('/uploads')) r.surat = `${BASE_URL}${r.surat}`;
+      if (r.foto_kembali && r.foto_kembali.startsWith('/uploads')) r.foto_kembali = `${BASE_URL}${r.foto_kembali}`;
+    });
     res.json(rows);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -62,7 +71,15 @@ exports.getById = async (req, res) => {
     );
     if (rows.length === 0)
       return res.status(404).json({ message: 'Peminjaman tidak ditemukan' });
-    res.json(rows[0]);
+    
+    const p = rows[0];
+    if (p.gambar && p.gambar.startsWith('/uploads')) p.gambar = `${BASE_URL}${p.gambar}`;
+    if (p.foto_profil && p.foto_profil.startsWith('/uploads')) p.foto_profil = `${BASE_URL}${p.foto_profil}`;
+    if (p.foto_peminjam && p.foto_peminjam.startsWith('/uploads')) p.foto_peminjam = `${BASE_URL}${p.foto_peminjam}`;
+    if (p.surat && p.surat.startsWith('/uploads')) p.surat = `${BASE_URL}${p.surat}`;
+    if (p.foto_kembali && p.foto_kembali.startsWith('/uploads')) p.foto_kembali = `${BASE_URL}${p.foto_kembali}`;
+    
+    res.json(p);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -112,7 +129,13 @@ exports.create = async (req, res) => {
     const [rows] = await db.execute(
       `${BASE_SELECT} WHERE p.id_peminjaman = ?`, [id_peminjaman]
     );
-    res.status(201).json({ message: 'Peminjaman diajukan', peminjaman: rows[0] });
+    const p = rows[0];
+    if (p.gambar && p.gambar.startsWith('/uploads')) p.gambar = `${BASE_URL}${p.gambar}`;
+    if (p.foto_profil && p.foto_profil.startsWith('/uploads')) p.foto_profil = `${BASE_URL}${p.foto_profil}`;
+    if (p.foto_peminjam && p.foto_peminjam.startsWith('/uploads')) p.foto_peminjam = `${BASE_URL}${p.foto_peminjam}`;
+    if (p.surat && p.surat.startsWith('/uploads')) p.surat = `${BASE_URL}${p.surat}`;
+    
+    res.status(201).json({ message: 'Peminjaman diajukan', peminjaman: p });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -151,7 +174,14 @@ exports.updateStatus = async (req, res) => {
     const [rows] = await db.execute(
       `${BASE_SELECT} WHERE p.id_peminjaman = ?`, [req.params.id]
     );
-    res.json({ message: 'Status diperbarui', peminjaman: rows[0] });
+    const p = rows[0];
+    if (p.gambar && p.gambar.startsWith('/uploads')) p.gambar = `${BASE_URL}${p.gambar}`;
+    if (p.foto_profil && p.foto_profil.startsWith('/uploads')) p.foto_profil = `${BASE_URL}${p.foto_profil}`;
+    if (p.foto_peminjam && p.foto_peminjam.startsWith('/uploads')) p.foto_peminjam = `${BASE_URL}${p.foto_peminjam}`;
+    if (p.surat && p.surat.startsWith('/uploads')) p.surat = `${BASE_URL}${p.surat}`;
+    if (p.foto_kembali && p.foto_kembali.startsWith('/uploads')) p.foto_kembali = `${BASE_URL}${p.foto_kembali}`;
+    
+    res.json({ message: 'Status diperbarui', peminjaman: p });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

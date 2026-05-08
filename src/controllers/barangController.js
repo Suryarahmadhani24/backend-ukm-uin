@@ -1,4 +1,5 @@
 const db = require('../config/db');
+const BASE_URL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
 
 // ── GET /api/barang  (all, or ?id_ukm=) ─────────────────────
 exports.getAll = async (req, res) => {
@@ -11,6 +12,8 @@ exports.getAll = async (req, res) => {
       return res.json(rows);
     }
     const [rows] = await db.execute('SELECT * FROM barang ORDER BY id_ukm, nama_barang');
+    // tambahkan host full URL untuk gambar
+    rows.forEach(r => { if (r.gambar) r.gambar = `${BASE_URL}${r.gambar}`; });
     res.json(rows);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -22,7 +25,9 @@ exports.getById = async (req, res) => {
   try {
     const [rows] = await db.execute('SELECT * FROM barang WHERE id_barang = ?', [req.params.id]);
     if (rows.length === 0) return res.status(404).json({ message: 'Barang tidak ditemukan' });
-    res.json(rows[0]);
+    const barang = rows[0];
+    if (barang.gambar) barang.gambar = `${BASE_URL}${barang.gambar}`;
+    res.json(barang);
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -44,7 +49,9 @@ exports.create = async (req, res) => {
       [id_barang, nama_barang, id_ukm, parseInt(harga) || 0, gambar]
     );
     const [rows] = await db.execute('SELECT * FROM barang WHERE id_barang = ?', [id_barang]);
-    res.status(201).json({ message: 'Barang ditambahkan', barang: rows[0] });
+    const barang = rows[0];
+    if (barang.gambar) barang.gambar = `${BASE_URL}${barang.gambar}`;
+    res.status(201).json({ message: 'Barang ditambahkan', barang });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -69,7 +76,9 @@ exports.update = async (req, res) => {
     }
 
     const [rows] = await db.execute('SELECT * FROM barang WHERE id_barang = ?', [req.params.id]);
-    res.json({ message: 'Barang diperbarui', barang: rows[0] });
+    const barang = rows[0];
+    if (barang.gambar) barang.gambar = `${BASE_URL}${barang.gambar}`;
+    res.json({ message: 'Barang diperbarui', barang });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

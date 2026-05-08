@@ -1,6 +1,7 @@
 const bcrypt  = require('bcryptjs');
 const jwt     = require('jsonwebtoken');
 const db      = require('../config/db');
+const BASE_URL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
 
 const JWT_SECRET  = process.env.JWT_SECRET  || 'ukm_uin_ib_secret_2025';
 const JWT_EXPIRES = process.env.JWT_EXPIRES || '7d';
@@ -36,6 +37,7 @@ exports.login = async (req, res) => {
     );
 
     const { password: _pw, ...safe } = user;
+    if (safe.foto_profil && safe.foto_profil.startsWith('/uploads')) safe.foto_profil = `${BASE_URL}${safe.foto_profil}`;
     res.json({
       message: 'Login berhasil',
       token,
@@ -60,7 +62,9 @@ exports.updateProfile = async (req, res) => {
          FROM users WHERE id_user = ?`,
       [id_user]
     );
-    res.json({ message: 'Profil diperbarui', user: rows[0] });
+    const user = rows[0];
+    if (user.foto_profil && user.foto_profil.startsWith('/uploads')) user.foto_profil = `${BASE_URL}${user.foto_profil}`;
+    res.json({ message: 'Profil diperbarui', user });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -103,7 +107,7 @@ exports.uploadFoto = async (req, res) => {
   try {
     const url = `/uploads/${req.file.filename}`;
     await db.execute('UPDATE users SET foto_profil = ? WHERE id_user = ?', [url, id_user]);
-    res.json({ message: 'Foto diperbarui', foto_url: url });
+    res.json({ message: 'Foto diperbarui', foto_url: `${BASE_URL}${url}` });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

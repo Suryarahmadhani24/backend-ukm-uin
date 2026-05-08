@@ -3,11 +3,11 @@
 -- Schema + Seed Data
 -- ============================================================
 
-CREATE DATABASE IF NOT EXISTS db_ukm
+CREATE DATABASE IF NOT EXISTS ukm_db
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
 
-USE db_ukm;
+USE ukm_db;
 
 -- ============================================================
 -- TABLE: ukm
@@ -17,6 +17,7 @@ CREATE TABLE IF NOT EXISTS ukm (
   nama_ukm    VARCHAR(100) NOT NULL,
   deskripsi   TEXT,
   gambar      VARCHAR(255),
+  kontak      VARCHAR(30),
   status      ENUM('Aktif','Nonaktif') NOT NULL DEFAULT 'Aktif',
   created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 ) ENGINE=InnoDB;
@@ -65,13 +66,19 @@ CREATE TABLE IF NOT EXISTS peminjaman (
   tgl_pinjam        DATE,
   tgl_kembali       DATE,
   tgl_kembali_aktual DATE,
+  peminjam_ukm      VARCHAR(100),
+  surat             VARCHAR(255),
+  catatan_kembali   TEXT,
+  foto_kembali      VARCHAR(255),
   status            ENUM(
                       'menunggu',
                       'disetujui',
                       'ditolak',
                       'dipinjam',
                       'menunggu_pengembalian',
-                      'selesai'
+                      'selesai',
+                      'terlambat',
+                      'rusak'
                     ) NOT NULL DEFAULT 'menunggu',
   catatan_ukm       TEXT,
   created_at        TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
