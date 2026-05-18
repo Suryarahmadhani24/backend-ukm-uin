@@ -2,6 +2,7 @@ const bcrypt  = require('bcryptjs');
 const jwt     = require('jsonwebtoken');
 const db      = require('../config/db');
 const BASE_URL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+const { uploadFile } = require('../utils/uploadBlob');
 
 const JWT_SECRET  = process.env.JWT_SECRET  || 'ukm_uin_ib_secret_2025';
 const JWT_EXPIRES = process.env.JWT_EXPIRES || '7d';
@@ -105,9 +106,9 @@ exports.uploadFoto = async (req, res) => {
   if (!id_user) return res.status(400).json({ message: 'id_user tidak ditemukan' });
 
   try {
-    const url = `/uploads/${req.file.filename}`;
+    const url = await uploadFile(req.file);
     await db.execute('UPDATE users SET foto_profil = ? WHERE id_user = ?', [url, id_user]);
-    res.json({ message: 'Foto diperbarui', foto_url: `${BASE_URL}${url}` });
+    res.json({ message: 'Foto diperbarui', foto_url: url });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const BASE_URL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+const { uploadFile } = require('../utils/uploadBlob');
 
 const makeId = () => 'PJM' + Date.now();
 
@@ -117,7 +118,7 @@ exports.create = async (req, res) => {
 
     const owner_ukm = barang[0].id_ukm;
 
-    const surat = req.file ? `/uploads/${req.file.filename}` : null;
+    const surat = req.file ? await uploadFile(req.file) : null;
 
     const id_peminjaman = makeId();
     await db.execute(
@@ -222,7 +223,7 @@ exports.updateStatus = async (req, res) => {
 // ─────────────────────────────────────────────────────────────
 exports.submitReturn = async (req, res) => {
   const { catatan_kembali } = req.body;
-  const foto_kembali = req.file ? `/uploads/${req.file.filename}` : null;
+  const foto_kembali = req.file ? await uploadFile(req.file) : null;
 
   try {
     // 1. Ambil data peminjaman beserta denda_per_hari dari tabel barang

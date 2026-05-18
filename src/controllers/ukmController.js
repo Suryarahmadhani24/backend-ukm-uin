@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const BASE_URL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+const { uploadFile } = require('../utils/uploadBlob');
 
 // ── GET /api/ukm ─────────────────────────────────────────────
 exports.getAll = async (_req, res) => {
@@ -45,7 +46,7 @@ exports.update = async (req, res) => {
 exports.uploadFoto = async (req, res) => {
   try {
     if (!req.file) return res.status(400).json({ message: 'Tidak ada file yang diupload' });
-    const url = `/uploads/${req.file.filename}`;
+    const url = await uploadFile(req.file);
     await db.execute('UPDATE ukm SET gambar = ? WHERE id_ukm = ?', [url, req.params.id]);
     res.json({ message: 'Foto diperbarui', gambar_url: url });
   } catch (err) {

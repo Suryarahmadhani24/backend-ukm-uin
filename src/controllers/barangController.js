@@ -1,5 +1,6 @@
 const db = require('../config/db');
 const BASE_URL = process.env.BASE_URL || `http://localhost:${process.env.PORT || 3000}`;
+const { uploadFile } = require('../utils/uploadBlob');
 
 // ── GET /api/barang  (all, or ?id_ukm=) ─────────────────────
 exports.getAll = async (req, res) => {
@@ -39,7 +40,7 @@ exports.create = async (req, res) => {
   try {
     // Auto-generate id_barang: B + timestamp suffix
     const id_barang = 'B' + Date.now().toString().slice(-6);
-    const gambar = req.file ? `/uploads/${req.file.filename}` : null;
+    const gambar = req.file ? await uploadFile(req.file) : null;
 
     await db.execute(
       'INSERT INTO barang (id_barang, nama_barang, id_ukm, harga, stok, denda_per_hari, gambar) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -57,7 +58,7 @@ exports.create = async (req, res) => {
 exports.update = async (req, res) => {
   const { nama_barang, harga, stok, denda_per_hari } = req.body;
   try {
-    const gambar = req.file ? `/uploads/${req.file.filename}` : undefined;
+    const gambar = req.file ? await uploadFile(req.file) : undefined;
 
     if (gambar) {
       await db.execute(
