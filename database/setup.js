@@ -8,6 +8,8 @@ async function setupDatabase() {
     host: process.env.DB_HOST || 'localhost',
     user: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || 'root',
+    port: process.env.DB_PORT || 3306,
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : null,
     multipleStatements: true
   });
 
@@ -15,8 +17,12 @@ async function setupDatabase() {
     console.log('🚀 Menghubungkan ke MySQL...');
     
     // 1. Buat Database
-    await connection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'ukm_db'}\`;`);
-    console.log(`✅ Database ${process.env.DB_NAME || 'ukm_db'} siap.`);
+    try {
+      await connection.query(`CREATE DATABASE IF NOT EXISTS \`${process.env.DB_NAME || 'ukm_db'}\`;`);
+      console.log(`✅ Database ${process.env.DB_NAME || 'ukm_db'} siap.`);
+    } catch (dbCreateError) {
+      console.log(`⚠️  Warning: Gagal membuat database (mungkin database sudah ada atau Anda tidak memiliki akses admin): ${dbCreateError.message}`);
+    }
 
     // 2. Gunakan Database
     await connection.query(`USE \`${process.env.DB_NAME || 'ukm_db'}\`;`);

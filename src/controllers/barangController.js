@@ -12,8 +12,6 @@ exports.getAll = async (req, res) => {
       return res.json(rows);
     }
     const [rows] = await db.execute('SELECT * FROM barang ORDER BY id_ukm, nama_barang');
-    // tambahkan host full URL untuk gambar
-    rows.forEach(r => { if (r.gambar) r.gambar = `${BASE_URL}${r.gambar}`; });
     res.json(rows);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -26,7 +24,6 @@ exports.getById = async (req, res) => {
     const [rows] = await db.execute('SELECT * FROM barang WHERE id_barang = ?', [req.params.id]);
     if (rows.length === 0) return res.status(404).json({ message: 'Barang tidak ditemukan' });
     const barang = rows[0];
-    if (barang.gambar) barang.gambar = `${BASE_URL}${barang.gambar}`;
     res.json(barang);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -35,7 +32,7 @@ exports.getById = async (req, res) => {
 
 // ── POST /api/barang ─────────────────────────────────────────
 exports.create = async (req, res) => {
-  const { nama_barang, id_ukm, harga } = req.body;
+  const { nama_barang, id_ukm, harga, stok, denda_per_hari } = req.body;
   if (!nama_barang || !id_ukm)
     return res.status(400).json({ message: 'nama_barang dan id_ukm wajib diisi' });
 
@@ -45,12 +42,11 @@ exports.create = async (req, res) => {
     const gambar = req.file ? `/uploads/${req.file.filename}` : null;
 
     await db.execute(
-      'INSERT INTO barang (id_barang, nama_barang, id_ukm, harga, gambar) VALUES (?, ?, ?, ?, ?)',
-      [id_barang, nama_barang, id_ukm, parseInt(harga) || 0, gambar]
+      'INSERT INTO barang (id_barang, nama_barang, id_ukm, harga, stok, denda_per_hari, gambar) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      [id_barang, nama_barang, id_ukm, parseInt(harga) || 0, parseInt(stok) || 1, parseInt(denda_per_hari) || 0, gambar]
     );
     const [rows] = await db.execute('SELECT * FROM barang WHERE id_barang = ?', [id_barang]);
     const barang = rows[0];
-    if (barang.gambar) barang.gambar = `${BASE_URL}${barang.gambar}`;
     res.status(201).json({ message: 'Barang ditambahkan', barang });
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -59,25 +55,24 @@ exports.create = async (req, res) => {
 
 // ── PUT /api/barang/:id ──────────────────────────────────────
 exports.update = async (req, res) => {
-  const { nama_barang, harga } = req.body;
+  const { nama_barang, harga, stok, denda_per_hari } = req.body;
   try {
     const gambar = req.file ? `/uploads/${req.file.filename}` : undefined;
 
     if (gambar) {
       await db.execute(
-        'UPDATE barang SET nama_barang = ?, harga = ?, gambar = ? WHERE id_barang = ?',
-        [nama_barang, parseInt(harga) || 0, gambar, req.params.id]
+        'UPDATE barang SET nama_barang = ?, harga = ?, stok = ?, denda_per_hari = ?, gambar = ? WHERE id_barang = ?',
+        [nama_barang, parseInt(harga) || 0, parseInt(stok) || 1, parseInt(denda_per_hari) || 0, gambar, req.params.id]
       );
     } else {
       await db.execute(
-        'UPDATE barang SET nama_barang = ?, harga = ? WHERE id_barang = ?',
-        [nama_barang, parseInt(harga) || 0, req.params.id]
+        'UPDATE barang SET nama_barang = ?, harga = ?, stok = ?, denda_per_hari = ? WHERE id_barang = ?',
+        [nama_barang, parseInt(harga) || 0, parseInt(stok) || 1, parseInt(denda_per_hari) || 0, req.params.id]
       );
     }
 
     const [rows] = await db.execute('SELECT * FROM barang WHERE id_barang = ?', [req.params.id]);
     const barang = rows[0];
-    if (barang.gambar) barang.gambar = `${BASE_URL}${barang.gambar}`;
     res.json({ message: 'Barang diperbarui', barang });
   } catch (err) {
     res.status(500).json({ message: err.message });

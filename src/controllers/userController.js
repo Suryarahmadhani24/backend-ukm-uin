@@ -23,7 +23,6 @@ exports.getUsers = async (req, res) => {
     }
     sql += ' ORDER BY u.role ASC, u.nama ASC';
     const [rows] = await db.execute(sql, params);
-    rows.forEach(u => { if (u.foto_profil && u.foto_profil.startsWith('/uploads')) u.foto_profil = `${BASE_URL}${u.foto_profil}`; });
     res.json(rows);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -39,7 +38,6 @@ exports.getStudents = async (_req, res) => {
         WHERE role = 'user'
         ORDER BY nama ASC`
     );
-    rows.forEach(u => { if (u.foto_profil && u.foto_profil.startsWith('/uploads')) u.foto_profil = `${BASE_URL}${u.foto_profil}`; });
     res.json(rows);
   } catch (err) {
     res.status(500).json({ message: err.message });
@@ -60,7 +58,6 @@ exports.getUserById = async (req, res) => {
     if (rows.length === 0)
       return res.status(404).json({ message: 'User tidak ditemukan' });
     const user = rows[0];
-    if (user.foto_profil && user.foto_profil.startsWith('/uploads')) user.foto_profil = `${BASE_URL}${user.foto_profil}`;
     res.json(user);
   } catch (err) {
     res.status(500).json({ message: err.message });

@@ -27,7 +27,7 @@ function buildFilter(query) {
 
 const BASE_SELECT = `
   SELECT p.*,
-         b.nama_barang, b.harga, b.gambar,
+         b.nama_barang, b.harga, b.gambar, b.denda_per_hari,
          u.nama_ukm, u.kontak as kontak_ukm,
          usr.nama        AS nama_peminjam_db,
          usr.foto_profil AS foto_peminjam
@@ -47,6 +47,13 @@ exports.getAll = async (req, res) => {
       `${BASE_SELECT} ${where} ORDER BY p.created_at DESC`,
       params
     );
+    if (rows.length > 0) {
+      console.log('🔍 DATA KIRIM KE HP [Row 0]:', {
+        id: rows[0].id_peminjaman,
+        barang: rows[0].nama_barang,
+        denda: rows[0].denda_per_hari
+      });
+    }
     rows.forEach(r => {
       if (r.gambar && r.gambar.startsWith('/uploads')) r.gambar = `${BASE_URL}${r.gambar}`;
       if (r.foto_profil && r.foto_profil.startsWith('/uploads')) r.foto_profil = `${BASE_URL}${r.foto_profil}`;
@@ -92,7 +99,7 @@ exports.create = async (req, res) => {
   const {
     id_user, id_barang, id_ukm,
     nama_peminjam, peminjam_ukm, tujuan, kontak, catatan,
-    tgl_pinjam, tgl_kembali,
+    tgl_pinjam, tgl_kembali, jumlah,
   } = req.body;
 
   if (!id_user || !id_barang || !id_ukm)
@@ -117,12 +124,12 @@ exports.create = async (req, res) => {
       `INSERT INTO peminjaman
          (id_peminjaman, id_user, id_barang, id_ukm,
           nama_peminjam, peminjam_ukm, tujuan, kontak, catatan,
-          tgl_pinjam, tgl_kembali, surat, status)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'menunggu')`,
+          tgl_pinjam, tgl_kembali, surat, jumlah, status)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'menunggu')`,
       [
         id_peminjaman, id_user, id_barang, owner_ukm,
         nama_peminjam || '', peminjam_ukm || '', tujuan || '', kontak || '', catatan || '',
-        tgl_pinjam || null, tgl_kembali || null, surat,
+        tgl_pinjam || null, tgl_kembali || null, surat, jumlah || 1,
       ]
     );
 
@@ -151,25 +158,48 @@ exports.updateStatus = async (req, res) => {
     return res.status(400).json({ message: `Status tidak valid. Gunakan: ${allowed.join(', ')}` });
 
   try {
-    // Fetch the peminjaman to get id_barang
+    // Fetch current state to avoid double stock reduction
     const [existing] = await db.execute(
-      'SELECT id_barang FROM peminjaman WHERE id_peminjaman = ?', [req.params.id]
+      `SELECT p.id_barang, p.jumlah, p.status as old_status, b.stok 
+       FROM peminjaman p 
+       JOIN barang b ON p.id_barang = b.id_barang 
+       WHERE p.id_peminjaman = ?`, [req.params.id]
     );
+    
     if (existing.length === 0)
       return res.status(404).json({ message: 'Peminjaman tidak ditemukan' });
+
+    const oldStatus = existing[0].old_status;
 
     await db.execute(
       'UPDATE peminjaman SET status = ?, catatan_ukm = ? WHERE id_peminjaman = ?',
       [status, catatan_ukm || null, req.params.id]
     );
 
-    // Sync barang status
-    const barangStatus = (status === 'disetujui' || status === 'dipinjam')
-      ? 'dipinjam' : 'tersedia';
-    await db.execute(
-      'UPDATE barang SET status = ? WHERE id_barang = ?',
-      [barangStatus, existing[0].id_barang]
-    );
+    // Only reduce stock if transitioning from a non-active state to an active state
+    const isNowActive = (status === 'disetujui' || status === 'dipinjam');
+    const wasActive = (oldStatus === 'disetujui' || oldStatus === 'dipinjam');
+
+    if (isNowActive && !wasActive) {
+      const pJumlah = existing[0].jumlah;
+      const bStok = existing[0].stok;
+      const newStok = Math.max(0, bStok - pJumlah);
+      const newStatus = newStok > 0 ? 'tersedia' : 'dipinjam';
+
+      await db.execute(
+        'UPDATE barang SET stok = ?, status = ? WHERE id_barang = ?',
+        [newStok, newStatus, existing[0].id_barang]
+      );
+      console.log(`STOK BERKURANG: Barang ${existing[0].id_barang}, Stok Baru: ${newStok}, Status Baru: ${newStatus}`);
+    } 
+    // If status changed back to rejected/waiting from an active state, return the stock
+    else if (!isNowActive && wasActive) {
+      await db.execute(
+        "UPDATE barang SET stok = stok + ?, status = 'tersedia' WHERE id_barang = ?",
+        [existing[0].jumlah, existing[0].id_barang]
+      );
+      console.log(`STOK DIKEMBALIKAN (Batal): Barang ${existing[0].id_barang}`);
+    }
 
     const [rows] = await db.execute(
       `${BASE_SELECT} WHERE p.id_peminjaman = ?`, [req.params.id]
@@ -195,24 +225,52 @@ exports.submitReturn = async (req, res) => {
   const foto_kembali = req.file ? `/uploads/${req.file.filename}` : null;
 
   try {
+    // 1. Ambil data peminjaman beserta denda_per_hari dari tabel barang
     const [existing] = await db.execute(
-      'SELECT status FROM peminjaman WHERE id_peminjaman = ?', [req.params.id]
+      `SELECT p.status, p.tgl_kembali, b.denda_per_hari 
+       FROM peminjaman p
+       JOIN barang b ON p.id_barang = b.id_barang
+       WHERE p.id_peminjaman = ?`, [req.params.id]
     );
+
     if (existing.length === 0)
       return res.status(404).json({ message: 'Peminjaman tidak ditemukan' });
+    
     if (!['disetujui', 'dipinjam'].includes(existing[0].status))
       return res.status(400).json({ message: 'Hanya peminjaman aktif yang bisa dikembalikan' });
 
+    // 2. Hitung Denda
+    const targetDate = new Date(existing[0].tgl_kembali);
+    const actualDate = new Date(); // Hari ini
+    
+    // Normalisasi waktu ke jam 00:00:00 untuk perbandingan hari yang adil
+    targetDate.setHours(0, 0, 0, 0);
+    actualDate.setHours(0, 0, 0, 0);
+
+    let totalDenda = 0;
+    if (actualDate > targetDate) {
+      const diffTime = actualDate - targetDate;
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+      totalDenda = diffDays * (existing[0].denda_per_hari || 0);
+    }
+
+    // 3. Update data peminjaman
     await db.execute(
       `UPDATE peminjaman
           SET status = 'menunggu_pengembalian',
               tgl_kembali_aktual = CURDATE(),
               catatan_kembali = ?,
-              foto_kembali = ?
+              foto_kembali = ?,
+              total_denda = ?
         WHERE id_peminjaman = ?`,
-      [catatan_kembali || null, foto_kembali || null, req.params.id]
+      [catatan_kembali || null, foto_kembali || null, totalDenda, req.params.id]
     );
-    res.json({ message: 'Permintaan pengembalian berhasil dikirim' });
+
+    res.json({ 
+      message: 'Permintaan pengembalian berhasil dikirim',
+      denda: totalDenda,
+      terlambat: totalDenda > 0
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }
@@ -230,27 +288,52 @@ exports.confirmReturn = async (req, res) => {
 
   try {
     const [existing] = await db.execute(
-      'SELECT id_barang FROM peminjaman WHERE id_peminjaman = ?', [req.params.id]
+      `SELECT p.id_barang, p.jumlah, p.tgl_kembali, p.tgl_kembali_aktual, b.denda_per_hari 
+       FROM peminjaman p
+       JOIN barang b ON p.id_barang = b.id_barang
+       WHERE p.id_peminjaman = ?`, [req.params.id]
     );
     if (existing.length === 0)
       return res.status(404).json({ message: 'Peminjaman tidak ditemukan' });
+
+    let totalDenda = 0;
+    if (kondisi === 'terlambat') {
+      const targetDate = new Date(existing[0].tgl_kembali);
+      // Gunakan tgl_kembali_aktual jika ada (data dari submitReturn), jika tidak baru gunakan hari ini
+      const actualDate = existing[0].tgl_kembali_aktual ? new Date(existing[0].tgl_kembali_aktual) : new Date();
+      
+      targetDate.setHours(0, 0, 0, 0);
+      actualDate.setHours(0, 0, 0, 0);
+
+      if (actualDate > targetDate) {
+        const diffTime = actualDate - targetDate;
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        totalDenda = diffDays * (existing[0].denda_per_hari || 0);
+      }
+    }
 
     // Update peminjaman
     await db.execute(
       `UPDATE peminjaman
           SET status = ?,
-              catatan_ukm = COALESCE(?, catatan_ukm)
+              catatan_ukm = COALESCE(?, catatan_ukm),
+              total_denda = GREATEST(COALESCE(total_denda, 0), ?)
         WHERE id_peminjaman = ?`,
-      [kondisi, catatan_kembali || null, req.params.id]
+      [kondisi, catatan_kembali || null, totalDenda, req.params.id]
     );
 
-    // Return barang to available (even if damaged — UKM can manage separately)
+    // Fetch borrowed amount to return it to stock
+    const pJumlah = existing[0].jumlah || 1;
     await db.execute(
-      "UPDATE barang SET status = 'tersedia' WHERE id_barang = ?",
-      [existing[0].id_barang]
+      "UPDATE barang SET stok = stok + ?, status = 'tersedia' WHERE id_barang = ?",
+      [pJumlah, existing[0].id_barang]
     );
+    console.log(`STOK BERTAMBAH (Kembali): Barang ${existing[0].id_barang}, Tambah: ${pJumlah}`);
 
-    res.json({ message: `Pengembalian dikonfirmasi sebagai: ${kondisi}` });
+    res.json({ 
+      message: `Pengembalian dikonfirmasi sebagai: ${kondisi}`,
+      denda: totalDenda
+    });
   } catch (err) {
     res.status(500).json({ message: err.message });
   }

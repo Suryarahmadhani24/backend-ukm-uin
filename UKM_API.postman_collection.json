@@ -19,7 +19,7 @@
       "name": "Auth",
       "item": [
         {
-          "name": "Login (Admin Tapak Suci)",
+          "name": "Login (Admin DKTV)",
           "event": [{
             "listen": "test",
             "script": {
@@ -35,7 +35,7 @@
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"tapaksuci@gmail.com\",\n  \"password\": \"123456\"\n}"
+              "raw": "{\n  \"email\": \"dktv@gmail.com\",\n  \"password\": \"123456\"\n}"
             },
             "url": "{{base}}/auth/login"
           }
@@ -78,7 +78,7 @@
         },
         {
           "name": "Get UKM by ID",
-          "request": { "method": "GET", "url": "{{base}}/ukm/UKM018" }
+          "request": { "method": "GET", "url": "{{base}}/ukm/UKM004" }
         },
         {
           "name": "Update UKM Profile",
@@ -90,9 +90,9 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama_ukm\": \"UKM Tapak Suci\",\n  \"deskripsi\": \"Unit Pencak Silat terbaik di kampus\"\n}"
+              "raw": "{\n  \"nama_ukm\": \"UKM DKTV\",\n  \"deskripsi\": \"Unit Pencak Silat terbaik di kampus\"\n}"
             },
-            "url": "{{base}}/ukm/UKM018"
+            "url": "{{base}}/ukm/UKM004"
           }
         }
       ]
@@ -106,7 +106,7 @@
         },
         {
           "name": "Get Barang by UKM",
-          "request": { "method": "GET", "url": "{{base}}/barang?id_ukm=UKM018" }
+          "request": { "method": "GET", "url": "{{base}}/barang?id_ukm=UKM004" }
         },
         {
           "name": "Add Barang",
@@ -118,7 +118,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"nama_barang\": \"Sabuk Hitam\",\n  \"id_ukm\": \"UKM018\",\n  \"harga\": 75000\n}"
+              "raw": "{\n  \"nama_barang\": \"Sabuk Hitam\",\n  \"id_ukm\": \"UKM004\",\n  \"harga\": 75000\n}"
             },
             "url": "{{base}}/barang"
           }
@@ -141,7 +141,7 @@
           "request": {
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
-            "url": "{{base}}/peminjaman?id_ukm=UKM018"
+            "url": "{{base}}/peminjaman?id_ukm=UKM004"
           }
         },
         {
@@ -150,9 +150,9 @@
             "method": "GET",
             "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
             "url": {
-              "raw": "{{base}}/peminjaman?id_ukm=UKM018&status=selesai&dari=2026-01-01&sampai=2026-12-31",
+              "raw": "{{base}}/peminjaman?id_ukm=UKM004&status=selesai&dari=2026-01-01&sampai=2026-12-31",
               "query": [
-                { "key": "id_ukm",  "value": "UKM018" },
+                { "key": "id_ukm",  "value": "UKM004" },
                 { "key": "status",  "value": "selesai" },
                 { "key": "dari",    "value": "2026-01-01" },
                 { "key": "sampai",  "value": "2026-12-31" }
@@ -170,7 +170,7 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"id_user\": \"USR099\",\n  \"id_barang\": \"B052\",\n  \"id_ukm\": \"UKM018\",\n  \"nama_peminjam\": \"Budi Santoso\",\n  \"tujuan\": \"Latihan kejuaraan\",\n  \"kontak\": \"08123456789\",\n  \"catatan\": \"Tolong dijaga dengan baik\",\n  \"tgl_pinjam\": \"2026-05-01\",\n  \"tgl_kembali\": \"2026-05-07\"\n}"
+              "raw": "{\n  \"id_user\": \"USR099\",\n  \"id_barang\": \"B052\",\n  \"id_ukm\": \"UKM004\",\n  \"nama_peminjam\": \"Budi Santoso\",\n  \"tujuan\": \"Latihan kejuaraan\",\n  \"kontak\": \"08123456789\",\n  \"catatan\": \"Tolong dijaga dengan baik\",\n  \"tgl_pinjam\": \"2026-05-01\",\n  \"tgl_kembali\": \"2026-05-07\"\n}"
             },
             "url": "{{base}}/peminjaman"
           }

@@ -10,7 +10,6 @@ const mysql  = require('mysql2/promise');
 
 // Same default passwords as dummy_user.dart
 const USERS = [
-  { email: 'tarungderajat@gmail.com', password: '123' },
   { email: 'dktv@gmail.com',           password: '123' },
   { email: 'hipmi@gmail.com',          password: '123' },
   { email: 'kopma@gmail.com',          password: '123' },
@@ -34,6 +33,8 @@ async function main() {
     user:     process.env.DB_USER     || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME     || 'ukm_db',
+    port:     process.env.DB_PORT     || 3306,
+    ssl:      process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : null,
   });
 
   console.log('🔐 Hashing passwords and updating users...\n');
